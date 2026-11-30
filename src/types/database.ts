@@ -284,9 +284,17 @@ export interface DeliveryPartner {
   driving_license: string;
   vehicle_image?: string | null;
   driving_license_image?: string | null;
+  rejection_reason?: string | null;
+  admin_notes?: string | null;
   created_at: string;
   updated_at: string;
+  // Joined relation
+  profile?: Profile;
 }
+
+export type DeliveryPartnerWithProfile = DeliveryPartner & {
+  profile?: Profile;
+};
 
 export interface DeliveryPayoutMethod {
   id: string;

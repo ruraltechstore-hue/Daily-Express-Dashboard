@@ -26,6 +26,7 @@ import {
   useDeliveryBoyWithdrawals,
 } from '@/features/withdrawals/hooks/use-withdrawals';
 import { ProcessWithdrawalDialog } from '@/features/withdrawals/components/process-withdrawal-dialog';
+import { ReviewApplicationDialog } from '@/features/delivery-boys/components/review-application-dialog';
 import type { DeliveryWithdrawalRequest } from '@/types/database';
 
 export function DeliveryBoyDetailPage() {
@@ -39,10 +40,15 @@ export function DeliveryBoyDetailPage() {
   const [selectedWithdrawal, setSelectedWithdrawal] = useState<DeliveryWithdrawalRequest | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
 
   if (isLoading || !deliveryBoy) {
     return <LoadingSpinner />;
   }
+
+  const partner = Array.isArray(deliveryBoy.delivery_partners)
+    ? deliveryBoy.delivery_partners[0]
+    : deliveryBoy.delivery_partners;
 
   const handleToggleStatus = () => {
     toggleStatusMutation.mutate({ id: deliveryBoy.id, isActive: !deliveryBoy.is_active });
@@ -165,6 +171,62 @@ export function DeliveryBoyDetailPage() {
               </div>
             </CardHeader>
           </Card>
+
+          {/* Vehicle & Verification */}
+          {partner && (
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-sm font-semibold">
+                    Vehicle & Verification
+                  </CardTitle>
+                  <Badge
+                    variant={
+                      partner.status === 'approved'
+                        ? 'success'
+                        : partner.status === 'rejected'
+                        ? 'destructive'
+                        : 'outline'
+                    }
+                  >
+                    {partner.status.toUpperCase()}
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-3 text-xs">
+                {partner.status === 'rejected' && partner.rejection_reason && (
+                  <div className="p-2.5 rounded-lg border border-border text-xs">
+                    <p className="font-medium text-error">Rejection Reason</p>
+                    <p className="text-text-muted mt-0.5">{partner.rejection_reason}</p>
+                  </div>
+                )}
+
+                <div>
+                  <span className="text-text-muted">Vehicle Number</span>
+                  <p className="font-medium mt-0.5 font-mono">{partner.vehicle_number || 'N/A'}</p>
+                </div>
+
+                <div>
+                  <span className="text-text-muted">Vehicle Type</span>
+                  <p className="font-medium mt-0.5 capitalize">{partner.vehicle_type || 'N/A'}</p>
+                </div>
+
+                <div>
+                  <span className="text-text-muted">Driving License</span>
+                  <p className="font-medium mt-0.5 font-mono">{partner.driving_license || 'N/A'}</p>
+                </div>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full mt-2"
+                  onClick={() => setReviewDialogOpen(true)}
+                >
+                  Review Documents
+                </Button>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Linked Payout Accounts */}
           <Card>
@@ -436,6 +498,18 @@ export function DeliveryBoyDetailPage() {
         open={dialogOpen}
         onOpenChange={setDialogOpen}
       />
+
+      {/* Delivery Partner Application Review Dialog */}
+      {partner && (
+        <ReviewApplicationDialog
+          application={{
+            ...partner,
+            profile: deliveryBoy,
+          }}
+          open={reviewDialogOpen}
+          onOpenChange={setReviewDialogOpen}
+        />
+      )}
     </motion.div>
   );
 }
