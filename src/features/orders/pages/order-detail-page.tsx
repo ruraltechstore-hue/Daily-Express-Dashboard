@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -19,6 +20,7 @@ import { Separator } from '@/components/ui/separator';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LoadingSpinner, PageHeader } from '@/components/shared';
 import { useOrder, useUpdateOrderStatus, useActiveDeliveryBoys } from '@/features/orders/hooks/use-orders';
+import { OrderInvoiceDialog } from '@/features/orders/components/order-invoice-dialog';
 import { formatCurrency, formatDate, getOrderStatusColor } from '@/lib/utils';
 import { ORDER_STATUS_FLOW, ORDER_STATUS_LABELS } from '@/config/constants';
 import type { OrderStatus } from '@/types/database';
@@ -26,6 +28,7 @@ import type { OrderStatus } from '@/types/database';
 export function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [invoiceOpen, setInvoiceOpen] = useState(false);
   const { data: order, isLoading } = useOrder(id);
   const { data: deliveryBoys } = useActiveDeliveryBoys();
   const updateMutation = useUpdateOrderStatus();
@@ -57,7 +60,7 @@ export function OrderDetailPage() {
           description={formatDate(order.created_at)}
           action={{
             label: 'Print Invoice',
-            onClick: () => window.print(),
+            onClick: () => setInvoiceOpen(true),
             icon: Printer
           }}
         />
@@ -151,6 +154,18 @@ export function OrderDetailPage() {
                   <span className="text-text-muted">Delivery Charge</span>
                   <span className="font-medium">{formatCurrency(order.delivery_charge)}</span>
                 </div>
+                {Number(order.platform_fee || 0) > 0 && (
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-text-muted">Platform Fee</span>
+                    <span className="font-medium">{formatCurrency(Number(order.platform_fee))}</span>
+                  </div>
+                )}
+                {Number(order.gst_amount || 0) > 0 && (
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-text-muted">GST / Taxes</span>
+                    <span className="font-medium">{formatCurrency(Number(order.gst_amount))}</span>
+                  </div>
+                )}
                 <Separator />
                 <div className="flex items-center justify-between text-lg font-bold">
                   <span>Total</span>
@@ -280,6 +295,12 @@ export function OrderDetailPage() {
           
         </div>
       </div>
+
+      <OrderInvoiceDialog
+        order={order}
+        open={invoiceOpen}
+        onOpenChange={setInvoiceOpen}
+      />
     </motion.div>
   );
 }

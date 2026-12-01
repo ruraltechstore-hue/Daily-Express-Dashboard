@@ -127,6 +127,10 @@ export interface Order {
   subscription_id: string | null;
   subtotal: number;
   delivery_charge: number;
+  platform_fee?: number | null;
+  gst_amount?: number | null;
+  order_distance_km?: number | null;
+  collected_via?: string | null;
   total: number;
   payment_method: PaymentMethod;
   payment_status: PaymentStatus;
