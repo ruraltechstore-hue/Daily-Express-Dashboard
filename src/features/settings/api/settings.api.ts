@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { DEFAULT_SUPPORT_PHONE } from '@/config/constants';
 
 // For simplicity, we assume there is an app_settings table or similar. 
 // If it doesn't exist, this provides a skeleton for how settings would work.
@@ -15,7 +16,7 @@ export async function fetchSettings() {
       // Table doesn't exist, return defaults
       return {
         store_name: 'Daily Express',
-        support_phone: '+91 98765 43210',
+        support_phone: DEFAULT_SUPPORT_PHONE,
         support_email: 'support@dailyexpress.com',
         delivery_charge: 20,
         min_order_amount: 100,

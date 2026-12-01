@@ -2,6 +2,7 @@ import dejavuSansRegularUrl from 'dejavu-fonts-ttf/ttf/DejaVuSans.ttf?url';
 import dejavuSansBoldUrl from 'dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf?url';
 import {
   APP_NAME,
+  DEFAULT_SUPPORT_PHONE,
   ORDER_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABELS,
@@ -15,6 +16,14 @@ export interface InvoiceStoreInfo {
   storeName?: string;
   supportPhone?: string;
   supportEmail?: string;
+}
+
+export function resolveSupportPhone(phone?: string | null): string {
+  const trimmed = phone?.trim();
+  if (!trimmed || trimmed === '+91 98765 43210') {
+    return DEFAULT_SUPPORT_PHONE;
+  }
+  return trimmed;
 }
 
 const ONES = [
@@ -163,7 +172,7 @@ export async function downloadOrderInvoicePdf(
   ]);
 
   const storeName = storeInfo.storeName || APP_NAME;
-  const supportPhone = storeInfo.supportPhone || '';
+  const supportPhone = resolveSupportPhone(storeInfo.supportPhone);
   const supportEmail = storeInfo.supportEmail || '';
 
   const isPaid = order.payment_status === 'success';

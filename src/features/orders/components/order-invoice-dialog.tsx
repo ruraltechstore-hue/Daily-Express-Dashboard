@@ -11,11 +11,17 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useSettings } from '@/features/settings/hooks/use-settings';
-import { APP_NAME, ORDER_STATUS_LABELS, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from '@/config/constants';
+import {
+  APP_NAME,
+  ORDER_STATUS_LABELS,
+  PAYMENT_METHOD_LABELS,
+  PAYMENT_STATUS_LABELS,
+} from '@/config/constants';
 import { formatCurrency, formatDateTime } from '@/lib/utils';
 import {
   downloadOrderInvoicePdf,
   numberToIndianCurrencyWords,
+  resolveSupportPhone,
   type InvoiceFormat,
 } from '@/features/orders/utils/generate-invoice-pdf';
 import type { Order } from '@/types/database';
@@ -33,7 +39,7 @@ export function OrderInvoiceDialog({ order, open, onOpenChange }: OrderInvoiceDi
   const { data: settings } = useSettings();
 
   const storeName = settings?.store_name || APP_NAME;
-  const supportPhone = settings?.support_phone || '';
+  const supportPhone = resolveSupportPhone(settings?.support_phone);
   const supportEmail = settings?.support_email || '';
 
   const pageStyle =

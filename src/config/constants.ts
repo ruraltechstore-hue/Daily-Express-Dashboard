@@ -1,6 +1,7 @@
 // ─── Application Constants ───────────────────────────────────────
 export const APP_NAME = 'Daily Express';
 export const APP_DESCRIPTION = 'Dairy Home Delivery Admin Dashboard';
+export const DEFAULT_SUPPORT_PHONE = '+91 79953 79169';
 
 // ─── Pagination ──────────────────────────────────────────────────
 export const DEFAULT_PAGE_SIZE = 10;
