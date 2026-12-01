@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { QRCodeSVG } from 'qrcode.react';
-import { Printer } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -13,9 +13,12 @@ import { Button } from '@/components/ui/button';
 import { useSettings } from '@/features/settings/hooks/use-settings';
 import { APP_NAME, ORDER_STATUS_LABELS, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from '@/config/constants';
 import { formatCurrency, formatDateTime } from '@/lib/utils';
+import {
+  downloadOrderInvoicePdf,
+  numberToIndianCurrencyWords,
+  type InvoiceFormat,
+} from '@/features/orders/utils/generate-invoice-pdf';
 import type { Order } from '@/types/database';
-
-type InvoiceFormat = 'a4' | 'thermal';
 
 interface OrderInvoiceDialogProps {
   order: Order;
@@ -23,87 +26,9 @@ interface OrderInvoiceDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const ONES = [
-  '',
-  'One',
-  'Two',
-  'Three',
-  'Four',
-  'Five',
-  'Six',
-  'Seven',
-  'Eight',
-  'Nine',
-  'Ten',
-  'Eleven',
-  'Twelve',
-  'Thirteen',
-  'Fourteen',
-  'Fifteen',
-  'Sixteen',
-  'Seventeen',
-  'Eighteen',
-  'Nineteen',
-];
-
-const TENS = [
-  '',
-  '',
-  'Twenty',
-  'Thirty',
-  'Forty',
-  'Fifty',
-  'Sixty',
-  'Seventy',
-  'Eighty',
-  'Ninety',
-];
-
-function twoDigitsToWords(n: number): string {
-  if (n === 0) return '';
-  if (n < 20) return ONES[n];
-  const ten = Math.floor(n / 10);
-  const one = n % 10;
-  return one ? `${TENS[ten]}-${ONES[one]}` : TENS[ten];
-}
-
-function threeDigitsToWords(n: number): string {
-  const hundred = Math.floor(n / 100);
-  const rest = n % 100;
-  const parts: string[] = [];
-  if (hundred > 0) parts.push(`${ONES[hundred]} Hundred`);
-  if (rest > 0) parts.push(twoDigitsToWords(rest));
-  return parts.join(' ');
-}
-
-function integerToIndianWords(num: number): string {
-  if (num === 0) return 'Zero';
-  const crore = Math.floor(num / 10000000);
-  const lakh = Math.floor((num % 10000000) / 100000);
-  const thousand = Math.floor((num % 100000) / 1000);
-  const remainder = num % 1000;
-
-  const parts: string[] = [];
-  if (crore > 0) parts.push(`${integerToIndianWords(crore)} Crore`);
-  if (lakh > 0) parts.push(`${twoDigitsToWords(lakh)} Lakh`);
-  if (thousand > 0) parts.push(`${twoDigitsToWords(thousand)} Thousand`);
-  if (remainder > 0) parts.push(threeDigitsToWords(remainder));
-  return parts.join(' ');
-}
-
-function numberToIndianCurrencyWords(amount: number): string {
-  const safeAmount = Math.max(0, Number(amount) || 0);
-  const rupees = Math.floor(safeAmount);
-  const paise = Math.round((safeAmount - rupees) * 100);
-
-  if (paise > 0) {
-    return `Rupees ${integerToIndianWords(rupees)} and ${twoDigitsToWords(paise)} Paise Only`;
-  }
-  return `Rupees ${integerToIndianWords(rupees)} Only`;
-}
-
 export function OrderInvoiceDialog({ order, open, onOpenChange }: OrderInvoiceDialogProps) {
   const [format, setFormat] = useState<InvoiceFormat>('a4');
+  const [downloading, setDownloading] = useState(false);
   const invoiceRef = useRef<HTMLDivElement>(null);
   const { data: settings } = useSettings();
 
@@ -154,6 +79,22 @@ export function OrderInvoiceDialog({ order, open, onOpenChange }: OrderInvoiceDi
       toast.error('Failed to prepare invoice for printing');
     },
   });
+
+  const handleDownloadPdf = async () => {
+    setDownloading(true);
+    try {
+      await downloadOrderInvoicePdf(order, format, {
+        storeName,
+        supportPhone,
+        supportEmail,
+      });
+    } catch (error) {
+      console.error('Failed to generate invoice PDF:', error);
+      toast.error('Failed to generate PDF invoice');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const isPaid = order.payment_status === 'success';
   const subtotal = Number(order.subtotal) || 0;
@@ -211,9 +152,13 @@ export function OrderInvoiceDialog({ order, open, onOpenChange }: OrderInvoiceDi
               </button>
             </div>
 
-            <Button size="sm" onClick={() => handlePrint()}>
+            <Button size="sm" onClick={handleDownloadPdf} disabled={downloading}>
+              <Download className="h-4 w-4" />
+              {downloading ? 'Downloading...' : 'Download PDF'}
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => handlePrint()}>
               <Printer className="h-4 w-4" />
-              Print / Save PDF
+              Print
             </Button>
           </div>
         </DialogHeader>
